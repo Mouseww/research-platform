@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sidebar-bg: #2C3E50;
+  --sidebar-hover: #34495E;
+  --primary: #7CB342;
+  --primary-hover: #689F38;
+  --background: #F5F3ED;
+  --paper: #FFFFFF;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.btn-primary {
+  @apply bg-primary hover:bg-primary-hover text-white font-medium px-4 py-2 rounded-lg transition-colors;
+}
+
+.btn-secondary {
+  @apply bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 rounded-lg transition-colors;
+}
+
+.card {
+  @apply bg-white rounded-lg shadow-sm border border-gray-200 p-6;
+}
+
+.sidebar-item {
+  @apply flex items-center gap-3 px-4 py-3 text-white hover:bg-sidebar-hover rounded-lg transition-colors cursor-pointer;
+}
+
+.sidebar-item.active {
+  @apply bg-sidebar-hover;
+}

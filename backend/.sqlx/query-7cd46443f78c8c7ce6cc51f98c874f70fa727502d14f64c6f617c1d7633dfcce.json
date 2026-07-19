@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM audit_logs\n            WHERE tenant_id = $1 \n              AND created_at < NOW() - INTERVAL '1 day' * $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7cd46443f78c8c7ce6cc51f98c874f70fa727502d14f64c6f617c1d7633dfcce"
+}

@@ -1,0 +1,54 @@
+[package]
+name = "research-platform-backend"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+# Web framework
+axum = { version = "0.7", features = ["macros", "ws", "multipart"] }
+tower = { version = "0.4", features = ["full"] }
+tower-http = { version = "0.5", features = ["fs", "cors", "trace", "compression-gzip"] }
+tokio = { version = "1", features = ["full"] }
+hyper = { version = "1", features = ["full"] }
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "migrate"] }
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Authentication & Security
+jsonwebtoken = "9"
+bcrypt = "0.15"
+uuid = { version = "1.6", features = ["serde", "v4"] }
+
+# HTTP Client
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+
+# Logging & Tracing
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Date & Time
+chrono = { version = "0.4", features = ["serde"] }
+
+# Config
+dotenv = "0.15"
+config = "0.14"
+futures-util = { version = "0.3.33", default-features = false }
+
+# WebDAV Client (for Nextcloud)
+# reqwest_dav = "0.2"  # 暂时注释，手动实现 WebDAV
+
+[dev-dependencies]
+tokio-test = "0.4"
+
+[[bin]]
+name = "research-platform-backend"
+path = "src/main.rs"
