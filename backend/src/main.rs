@@ -4,7 +4,7 @@ mod db;
 mod error;
 mod middleware;
 mod models;
-mod nextcloud;
+// mod nextcloud;  // 已替换为 SeaweedFS
 mod services;
 
 use axum::{
@@ -16,7 +16,7 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
-    api::{auth, files, projects, users, agents, experiments, sessions},
+    api::{auth, files, projects, users, agents, experiments, sessions, providers},
     config::AppConfig,
     db::Database,
 };
@@ -39,47 +39,45 @@ async fn main() -> anyhow::Result<()> {
 
     // 连接数据库
     let db = Database::connect(&config.database_url).await?;
-    db.migrate().await?;
-    tracing::info!("Database connected and migrated");
+    // db.migrate().await?;  // Migrations already applied
+    tracing::info!("Database connected");
 
     // 连接 Redis
     let redis_client = redis::Client::open(config.redis_url.as_str())?;
     let redis_conn = redis_client.get_connection_manager().await?;
     tracing::info!("Redis connected");
 
-    // 初始化 Nextcloud 客户端
-    let nextcloud_client = nextcloud::NextcloudClient::new(
-        &config.nextcloud_url,
-        &config.nextcloud_admin_user,
-        &config.nextcloud_admin_pass,
-    )?;
-    tracing::info!("Nextcloud client initialized");
+    // TODO: 实现 SeaweedFS 客户端
+    // let seaweedfs_client = seaweedfs::SeaweedFSClient::new(...)?;
+    // tracing::info!("SeaweedFS client initialized");
 
     // 构建应用状态
     let app_state = api::AppState {
         db: db.clone(),
         redis: redis_conn,
-        nextcloud: nextcloud_client,
         config: config.clone(),
+        // seaweedfs: seaweedfs_client,
     };
 
     // 构建路由
     let app = Router::new()
         .route("/health", get(health_check))
         // 认证
-        .nest("/api/auth", auth::routes())
+        .nest("/api/v1/auth", auth::routes())
         // 用户
-        .nest("/api/users", users::routes())
+        .nest("/api/v1/users", users::routes())
         // 项目
-        .nest("/api/projects", projects::routes())
+        .nest("/api/v1/projects", projects::routes())
         // 文件
-        .nest("/api/files", files::routes())
+        .nest("/api/v1/files", files::routes())
         // 智能体
-        .nest("/api/agents", agents::routes())
+        .nest("/api/v1/agents", agents::routes())
         // 实验
-        .nest("/api/experiments", experiments::routes())
-        .nest("/api/sessions", sessions::routes())
+        .nest("/api/v1/experiments", experiments::routes())
+        .nest("/api/v1/sessions", sessions::routes())
+        .nest("/api/v1/providers", providers::routes())
         // 全局中间件
+        .layer(axum::middleware::from_fn(middleware::rate_limit::rate_limit_middleware))
         .layer(TraceLayer::new_for_http())
         .layer(CorsLayer::permissive())
         .with_state(app_state);

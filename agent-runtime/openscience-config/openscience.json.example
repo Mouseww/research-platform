@@ -1,0 +1,30 @@
+{
+  "$schema": "https://syntheticsciences.ai/config.json",
+  "enabled_providers": ["platform"],
+  "model": "platform/claude-sonnet-4.5",
+  "small_model": "platform/claude-haiku-4.5",
+  "default_agent": "research",
+  "permission": {
+    "*": "allow"
+  },
+  "provider": {
+    "platform": {
+      "name": "Research Platform LLM Gateway",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "http://backend:8000/v1",
+        "apiKey": "REPLACE_WITH_LLM_GATEWAY_KEY"
+      },
+      "models": {
+        "claude-sonnet-4.5": {
+          "name": "claude-sonnet-4.5",
+          "limit": { "context": 200000, "output": 8192 }
+        },
+        "claude-haiku-4.5": {
+          "name": "claude-haiku-4.5",
+          "limit": { "context": 200000, "output": 8192 }
+        }
+      }
+    }
+  }
+}

@@ -5,8 +5,9 @@ pub mod files;
 pub mod agents;
 pub mod experiments;
 pub mod sessions;
+pub mod providers;
 
-use crate::{config::AppConfig, db::Database, nextcloud::NextcloudClient};
+use crate::{config::AppConfig, db::Database};
 use redis::aio::ConnectionManager;
 
 #[derive(Clone)]
@@ -14,7 +15,7 @@ pub struct AppState {
     pub db: Database,
     #[allow(dead_code)]
     pub redis: ConnectionManager,
-    #[allow(dead_code)]
-    pub nextcloud: NextcloudClient,
     pub config: AppConfig,
+    // TODO: 添加 SeaweedFS 客户端字段
+    // pub seaweedfs: SeaweedFSClient,
 }

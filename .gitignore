@@ -3,27 +3,36 @@ node_modules/
 target/
 .pnp
 .pnp.js
+**/node_modules/
 
 # Testing
 coverage/
 
-# Production
+# Production / build
 build/
 dist/
+frontend/.next/
+**/.next/
+*.tsbuildinfo
 
-# Misc
-.DS_Store
+# Env & secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+token.txt
+.test_token
+**/openscience.json
+**/platform-skills-state.json
 
 # Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 *.log
+backend-go.log
 
 # IDE
 .vscode/
@@ -33,6 +42,7 @@ yarn-error.log*
 *~
 
 # OS
+.DS_Store
 Thumbs.db
 
 # Docker
@@ -42,7 +52,31 @@ Thumbs.db
 **/*.rs.bk
 Cargo.lock
 
-# Temporary files
+# Go binaries / local build artifacts (not source dirs)
+backend-go/bin/
+/backend-go/server
+/backend-go/server-static
+/backend-go/research-api
+/backend-go/research-platform
+/backend-go/research-platform-backend
+/server-static
+/server-static-fixed
+/server-new
+/research-platform
+/bin/
+*.exe
+
+# Agent runtime local caches / vendored tree
+agent-runtime/_openscience/
+agent-runtime/openscience
+agent-runtime/openscience-config/node_modules/
+agent-runtime/openscience-config/bun.lock
+agent-runtime/**/*.bak
+
+# Hermes local state
+.hermes/
+
+# Temporary / one-off test scripts & status dumps (keep repo lean)
 *.tmp
 *.temp
 HEARTBEAT_*.md
@@ -51,3 +85,42 @@ PROJECT_SUMMARY.md
 project-structure.txt
 architecture.html
 quick-deploy.sh
+CRON_EXECUTION_REPORT_*.md
+*_COMPLETION_REPORT.md
+*_STATUS_REPORT*.md
+API_INTEGRATION_*.md
+FRONTEND_PROXY_*.md
+PROXY_*.md
+PROVIDER_*.md
+SYNC_MODELS_*.md
+SECURITY_HARDENING_REPORT.md
+DATABASE_CLEANUP_REPORT.md
+PERFORMANCE_OPTIMIZATION_REPORT.md
+SYSTEM_STATUS_REPORT_*.md
+TASK7_COMPLETION_REPORT.md
+AGENT_SELECTOR_DEBUG_GUIDE.md
+MONITORING_GUIDE.md
+DEPLOYMENT_GUIDE.md
+PROJECT_REQUIREMENTS.md
+PROJECT_STATUS.md
+TASKS_TODO.md
+API_ROUTES_REPORT.md
+PHASE1_STATUS.md
+test*.sh
+test*.py
+quick_test.sh
+final_test.sh
+check_apis.sh
+verify_*.sh
+api_test_report.sh
+token.txt
+
+# Local helper binaries in backend-go
+backend-go/gen_pw.go
+backend-go/reset_password.go
+backend-go/test_pw.go
+
+# binaries sometimes written next to main.go
+backend-go/cmd/server/research-platform-backend
+backend-go/cmd/server/server
+backend-go/cmd/server/server-static

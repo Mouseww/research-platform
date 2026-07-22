@@ -52,7 +52,7 @@ export default function FilesPage() {
 
   const loadProject = async () => {
     try {
-      const data = await api.get(`/api/projects/${projectId}`);
+      const data = await api.get<Project>(`/projects/${projectId}`);
       setProject(data);
     } catch (error) {
       console.error('Failed to load project:', error);
@@ -62,7 +62,7 @@ export default function FilesPage() {
   const loadFiles = async () => {
     try {
       setLoading(true);
-      const data = await api.get(`/api/projects/${projectId}/files?path=${encodeURIComponent(currentPath)}`);
+      const data = await api.get<FileItem[]>(`/projects/${projectId}/files?path=${encodeURIComponent(currentPath)}`);
       setFiles(data);
     } catch (error) {
       console.error('Failed to load files:', error);
@@ -84,9 +84,7 @@ export default function FilesPage() {
     formData.append('path', currentPath);
 
     try {
-      await api.post(`/api/projects/${projectId}/files/upload`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      await api.post(`/projects/${projectId}/files/upload`, formData);
       await loadFiles();
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -101,7 +99,15 @@ export default function FilesPage() {
 
   const handleDownload = async (file: FileItem) => {
     try {
-      const blob = await api.download(`/api/projects/${projectId}/files/download?path=${encodeURIComponent(file.path)}`);
+      const token = localStorage.getItem('access_token');
+      // NEXT_PUBLIC_API_URL 已经包含 /api/v1，移除多余的 /api
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+      const response = await fetch(`${apiUrl}/projects/${projectId}/files/download?path=${encodeURIComponent(file.path)}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -120,7 +126,7 @@ export default function FilesPage() {
     if (!confirm(`确定要删除 ${file.name} 吗？`)) return;
 
     try {
-      await api.delete(`/api/projects/${projectId}/files?path=${encodeURIComponent(file.path)}`);
+      await api.delete(`/projects/${projectId}/files?path=${encodeURIComponent(file.path)}`);
       await loadFiles();
     } catch (error) {
       console.error('Failed to delete file:', error);

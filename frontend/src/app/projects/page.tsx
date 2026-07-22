@@ -35,6 +35,7 @@ export default function ProjectsPage() {
   const [loading, setLoading] = React.useState(true);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [showCreateModal, setShowCreateModal] = React.useState(false);
+  const [activeMenu, setActiveMenu] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     loadProjects();
@@ -43,7 +44,8 @@ export default function ProjectsPage() {
   const loadProjects = async () => {
     try {
       setLoading(true);
-      const data = await api.get('/api/projects');
+      const raw = await api.get<any>('/projects');
+      const data = Array.isArray(raw) ? raw : (raw?.data ?? []);
       setProjects(data);
     } catch (error) {
       console.error('Failed to load projects:', error);
@@ -75,6 +77,40 @@ export default function ProjectsPage() {
         {badge.text}
       </span>
     );
+  };
+
+  const handleArchiveProject = async (projectId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm('确定要归档这个项目吗？')) return;
+    
+    try {
+      await api.put(`/projects/${projectId}`, { status: 'ARCHIVED' });
+      await loadProjects();
+      setActiveMenu(null);
+    } catch (error) {
+      console.error('Failed to archive project:', error);
+      alert('归档项目失败');
+    }
+  };
+
+  const handleDeleteProject = async (projectId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm('确定要删除这个项目吗？此操作无法撤销。')) return;
+    
+    try {
+      await api.delete(`/projects/${projectId}`);
+      await loadProjects();
+      setActiveMenu(null);
+    } catch (error) {
+      console.error('Failed to delete project:', error);
+      alert('删除项目失败');
+    }
+  };
+
+  const handleEditProject = (projectId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setActiveMenu(null);
+    router.push(`/projects/${projectId}/edit`);
   };
 
   return (
@@ -158,15 +194,48 @@ export default function ProjectsPage() {
                         {getStatusBadge(project.status)}
                       </div>
                     </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // TODO: Show dropdown menu
-                      }}
-                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                    >
-                      <EllipsisVerticalIcon className="h-5 w-5" />
-                    </button>
+                    <div className="relative">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveMenu(activeMenu === project.id ? null : project.id);
+                        }}
+                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                      >
+                        <EllipsisVerticalIcon className="h-5 w-5" />
+                      </button>
+                      {activeMenu === project.id && (
+                        <>
+                          <div 
+                            className="fixed inset-0 z-10" 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMenu(null);
+                            }}
+                          />
+                          <div className="absolute right-0 top-8 z-20 w-48 rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5">
+                            <button
+                              onClick={(e) => handleEditProject(project.id, e)}
+                              className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                              编辑项目
+                            </button>
+                            <button
+                              onClick={(e) => handleArchiveProject(project.id, e)}
+                              className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                              归档项目
+                            </button>
+                            <button
+                              onClick={(e) => handleDeleteProject(project.id, e)}
+                              className="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                            >
+                              删除项目
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <p className="mt-4 line-clamp-2 text-sm text-gray-600">
@@ -227,10 +296,10 @@ function CreateProjectModal({ onClose, onSuccess }: CreateProjectModalProps) {
 
     setLoading(true);
     try {
-      await api.post('/api/projects', {
+      await api.post<unknown>('/projects', {
         name: name.trim(),
         description: description.trim(),
-        status: 'ACTIVE',
+        visibility: 'private',
       });
       onSuccess();
     } catch (error) {

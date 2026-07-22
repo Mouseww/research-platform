@@ -1,7 +1,7 @@
 use axum::{
     extract::{Multipart, Path, Query, State},
     http::StatusCode,
-    routing::{delete, get, post},
+    routing::get,
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -312,13 +312,8 @@ async fn upload_file(
     let file_path = format!("{}/{}/{}", project.tenant_id, project.id, file_id);
     
     // Save file to NextCloud storage
-    let nc_client = crate::nextcloud::NextcloudClient::from_env()
-        .map_err(|e| AppError::InternalError(format!("NextCloud client error: {}", e)))?;
-    
-    // Use admin user for storage operations
-    let admin_user = std::env::var("NEXTCLOUD_ADMIN_USER").unwrap_or_else(|_| "admin".to_string());
-    nc_client.upload_file(&admin_user, &file_path, &file_data).await
-        .map_err(|e| AppError::InternalError(format!("Failed to upload file to storage: {}", e)))?;
+    // TODO: Implement SeaweedFS upload
+    return Err(AppError::InternalError("File upload not implemented yet (SeaweedFS migration pending)".to_string()));
     
     let file = sqlx::query_as::<_, ProjectFile>(
         r#"
@@ -369,14 +364,8 @@ async fn download_file(
     }
     
     // Load file from NextCloud storage
-    let nc_client = crate::nextcloud::NextcloudClient::from_env()
-        .map_err(|e| AppError::InternalError(format!("NextCloud client error: {}", e)))?;
-    
-    let admin_user = std::env::var("NEXTCLOUD_ADMIN_USER").unwrap_or_else(|_| "admin".to_string());
-    let file_data = nc_client.download_file(&admin_user, &file.path).await
-        .map_err(|e| AppError::InternalError(format!("Failed to download file from storage: {}", e)))?;
-    
-    Ok(file_data)
+    // TODO: Implement SeaweedFS download
+    return Err(AppError::InternalError("File download not implemented yet (SeaweedFS migration pending)".into()));
 }
 
 async fn delete_file(
@@ -408,16 +397,11 @@ async fn delete_file(
     }
     
     // Delete file from NextCloud storage
-    let nc_client = crate::nextcloud::NextcloudClient::from_env()
-        .map_err(|e| AppError::InternalError(format!("NextCloud client error: {}", e)))?;
-    
-    let admin_user = std::env::var("NEXTCLOUD_ADMIN_USER").unwrap_or_else(|_| "admin".to_string());
-    nc_client.delete_file(&admin_user, &file.path).await
-        .map_err(|e| AppError::InternalError(format!("Failed to delete file from storage: {}", e)))?;
-    
+    // TODO: Implement SeaweedFS delete
+    // For now, just delete from database
     sqlx::query("DELETE FROM files WHERE id = $1")
         .bind(id)
-        .execute(&*state.db)
+        .execute(state.db.pool())
         .await
         .map_err(|e| AppError::DatabaseError(e))?;
     

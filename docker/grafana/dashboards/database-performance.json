@@ -1,0 +1,144 @@
+{
+  "dashboard": {
+    "title": "Research Platform - Database Performance",
+    "tags": ["research-platform", "database", "postgres"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Database Status",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "up{job=\"postgres-exporter\"}",
+            "legendFormat": "PostgreSQL"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "options": {
+                  "0": {"text": "DOWN", "color": "red"},
+                  "1": {"text": "UP", "color": "green"}
+                },
+                "type": "value"
+              }
+            ]
+          }
+        },
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Active Connections",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "pg_stat_database_numbackends{datname=\"research\"}",
+            "legendFormat": "Active"
+          },
+          {
+            "expr": "pg_settings_max_connections",
+            "legendFormat": "Max"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4}
+      },
+      {
+        "id": 3,
+        "title": "Query Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pg_stat_database_xact_commit{datname=\"research\"}[5m])",
+            "legendFormat": "Commits/sec"
+          },
+          {
+            "expr": "rate(pg_stat_database_xact_rollback{datname=\"research\"}[5m])",
+            "legendFormat": "Rollbacks/sec"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}
+      },
+      {
+        "id": 4,
+        "title": "Cache Hit Ratio",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "pg_stat_database_blks_hit{datname=\"research\"} / (pg_stat_database_blks_hit{datname=\"research\"} + pg_stat_database_blks_read{datname=\"research\"}) * 100",
+            "legendFormat": "Cache Hit %"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+        "yaxes": [{"format": "percent", "min": 0, "max": 100}]
+      },
+      {
+        "id": 5,
+        "title": "Database Size",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "pg_database_size_bytes{datname=\"research\"} / (1024*1024*1024)",
+            "legendFormat": "Size (GB)"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+        "yaxes": [{"format": "gbytes"}]
+      },
+      {
+        "id": 6,
+        "title": "Deadlocks",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pg_stat_database_deadlocks{datname=\"research\"}[5m])",
+            "legendFormat": "Deadlocks/sec"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20}
+      },
+      {
+        "id": 7,
+        "title": "Temp Files",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pg_stat_database_temp_files{datname=\"research\"}[5m])",
+            "legendFormat": "Temp Files/sec"
+          },
+          {
+            "expr": "rate(pg_stat_database_temp_bytes{datname=\"research\"}[5m]) / (1024*1024)",
+            "legendFormat": "Temp Data MB/sec"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20}
+      },
+      {
+        "id": 8,
+        "title": "Tuple Operations",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pg_stat_database_tup_inserted{datname=\"research\"}[5m])",
+            "legendFormat": "Inserts/sec"
+          },
+          {
+            "expr": "rate(pg_stat_database_tup_updated{datname=\"research\"}[5m])",
+            "legendFormat": "Updates/sec"
+          },
+          {
+            "expr": "rate(pg_stat_database_tup_deleted{datname=\"research\"}[5m])",
+            "legendFormat": "Deletes/sec"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28}
+      }
+    ]
+  },
+  "overwrite": true
+}

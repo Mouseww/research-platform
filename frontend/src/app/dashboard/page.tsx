@@ -4,20 +4,19 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import apiClient from '@/lib/api';
+import apiClient, { Agent } from '@/lib/api';
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
 
 interface Project {
   id: string;
   name: string;
   description?: string;
   created_at: string;
-}
-
-interface Agent {
-  id: string;
-  name: string;
-  description?: string;
-  agent_type: string;
 }
 
 export default function DashboardPage() {
@@ -34,17 +33,14 @@ export default function DashboardPage() {
     try {
       const [projectsData, agentsData] = await Promise.all([
         apiClient.listProjects(),
-        apiClient.listAgents(),
+        apiClient.getAgents()
       ]);
       
-      setProjects(projectsData.projects || []);
-      setAgents(agentsData.agents || []);
-    } catch (error: any) {
-      if (error.response?.status === 401) {
-        router.push('/auth/login');
-      } else {
-        toast.error('加载数据失败');
-      }
+      setProjects(projectsData || []);
+      setAgents(agentsData || []);
+    } catch (error: unknown) {
+      console.error('Failed to load data:', error);
+      toast.error('加载数据失败');
     } finally {
       setLoading(false);
     }
@@ -67,7 +63,7 @@ export default function DashboardPage() {
             <h1 className="text-2xl font-bold text-gray-900">工作台</h1>
             <button
               onClick={() => {
-                apiClient.logout();
+                localStorage.removeItem('access_token');
                 router.push('/auth/login');
               }}
               className="text-gray-600 hover:text-gray-900"
@@ -163,7 +159,7 @@ export default function DashboardPage() {
                   <div className="text-2xl mr-3">🤖</div>
                   <div>
                     <h3 className="font-semibold text-gray-900">{agent.name}</h3>
-                    <span className="text-xs text-gray-500">{agent.agent_type}</span>
+                    <span className="text-xs text-gray-500">{agent.type}</span>
                   </div>
                 </div>
                 <p className="text-sm text-gray-600 line-clamp-2">

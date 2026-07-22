@@ -4,12 +4,26 @@ import { v4 as uuidv4 } from 'uuid';
 export interface AgentConfig {
   id: string;
   name: string;
-  type: 'openscience' | 'custom';
+  /** Runtime engine type — always 'openscience' for platform agents */
+  type: 'openscience' | 'custom' | 'research' | 'biology' | 'physics' | 'ml' | 'general';
   model?: string;
   systemPrompt?: string;
   tools?: string[];
   maxTokens?: number;
   temperature?: number;
+  /** OpenScience domain agent name */
+  openscienceAgent?: string;
+  /** Fast one-shot without tools */
+  bare?: boolean;
+  /** Bound OpenScience skill names */
+  skills?: string[];
+  // Platform LLM gateway credentials (internal)
+  provider?: {
+    provider_type?: string;
+    api_key?: string;
+    base_url?: string;
+    provider_id?: string;
+  };
 }
 
 export interface Message {
@@ -137,37 +151,57 @@ export class AgentOrchestrator extends EventEmitter {
         throw new Error(`No adapter found for agent type: ${config.type}`);
       }
 
-      // Execute agent task
+      // Execute agent task — pass full platform config including openscience agent/bare
       const result = await adapter.execute({
         session,
         message: content,
-        config,
+        config: {
+          ...config,
+          // ensure openscience domain agent / bare / provider are visible to adapter
+          openscienceAgent: (config as any).openscienceAgent || (config as any).openscience_agent,
+          bare: (config as any).bare,
+          provider: config.provider,
+          model: config.model,
+          systemPrompt: config.systemPrompt,
+          type: config.type || 'openscience',
+          skills: (config as any).skills || (config as any).enabled_skills,
+        },
         streaming,
       });
 
+      // Normalize adapter response: some adapters use `content`, orchestrator uses `output`
+      const outputText = result.output || result.content || '';
+      const normalized: TaskResult = {
+        success: !!result.success,
+        output: outputText,
+        error: result.error,
+        artifacts: result.artifacts,
+        metadata: result.metadata,
+      };
+
       // Add assistant response
-      if (result.success && result.output) {
+      if (normalized.success && normalized.output) {
         const assistantMessage: Message = {
           role: 'assistant',
-          content: result.output,
+          content: normalized.output,
           timestamp: new Date(),
         };
         session.messages.push(assistantMessage);
         this.emit('message:received', { sessionId, message: assistantMessage });
       }
 
-      session.state = result.success ? 'idle' : 'error';
+      session.state = normalized.success ? 'idle' : 'error';
       session.updatedAt = new Date();
 
-      if (result.artifacts) {
+      if (normalized.artifacts) {
         session.metadata.artifacts = [
           ...(session.metadata.artifacts || []),
-          ...result.artifacts,
+          ...normalized.artifacts,
         ];
       }
 
-      this.emit('task:completed', { sessionId, result });
-      return result;
+      this.emit('task:completed', { sessionId, result: normalized });
+      return normalized;
 
     } catch (error) {
       session.state = 'error';

@@ -1,23 +1,15 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { useRouter } from 'next/router';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import apiClient, { Agent } from '@/lib/api';
 import { toast } from 'sonner';
-import apiClient from '@/lib/api';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-}
-
-interface Agent {
-  id: string;
-  name: string;
-  description?: string;
-  agent_type: string;
 }
 
 export default function AgentChatPage() {
@@ -68,15 +60,15 @@ export default function AgentChatPage() {
     setLoading(true);
 
     try {
-      const response = await apiClient.chatWithAgent(agentId, input, sessionId);
+      const response = await apiClient.chat(input, sessionId, agentId);
       
       if (!sessionId) {
-        setSessionId(response.session_id);
+        setSessionId(response.conversation_id);
       }
 
       const assistantMessage: Message = {
         role: 'assistant',
-        content: response.message,
+        content: response.message.content,
         timestamp: new Date(),
       };
 

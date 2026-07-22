@@ -1,18 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import apiClient, { Agent } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import apiClient from '@/lib/api';
-
-interface Agent {
-  id: string;
-  name: string;
-  description?: string;
-  agent_type: string;
-  capabilities: string[];
-}
 
 const agentIcons: Record<string, string> = {
   literature: '📚',
@@ -44,14 +36,11 @@ export default function AgentsPage() {
 
   const loadAgents = async () => {
     try {
-      const data = await apiClient.listAgents();
-      setAgents(data.agents || []);
-    } catch (error: any) {
-      if (error.response?.status === 401) {
-        router.push('/auth/login');
-      } else {
-        toast.error('加载智能体失败');
-      }
+      const data = await apiClient.getAgents();
+      setAgents(data || []);
+    } catch (error: unknown) {
+      console.error('Failed to load agents:', error);
+      toast.error('加载智能体失败');
     } finally {
       setLoading(false);
     }
@@ -59,7 +48,7 @@ export default function AgentsPage() {
 
   const filteredAgents = filter === 'all'
     ? agents
-    : agents.filter((a) => a.agent_type === filter);
+    : agents.filter((a) => a.type === filter);
 
   if (loading) {
     return (
@@ -120,14 +109,14 @@ export default function AgentsPage() {
             >
               <div className="flex items-start mb-4">
                 <div className="text-4xl mr-4">
-                  {agentIcons[agent.agent_type] || '🤖'}
+                  {agentIcons[agent.type] || '🤖'}
                 </div>
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-gray-900 mb-1">
                     {agent.name}
                   </h3>
                   <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">
-                    {agentTypeNames[agent.agent_type] || agent.agent_type}
+                    {agentTypeNames[agent.type] || agent.type}
                   </span>
                 </div>
               </div>
@@ -136,9 +125,9 @@ export default function AgentsPage() {
                 {agent.description || '暂无描述'}
               </p>
 
-              {agent.capabilities && agent.capabilities.length > 0 && (
+              {agent.tools && agent.tools.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {agent.capabilities.slice(0, 3).map((cap: string, idx: number) => (
+                  {agent.tools.slice(0, 3).map((cap: string, idx: number) => (
                     <span
                       key={idx}
                       className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded"
@@ -146,9 +135,9 @@ export default function AgentsPage() {
                       {cap}
                     </span>
                   ))}
-                  {agent.capabilities.length > 3 && (
+                  {agent.tools.length > 3 && (
                     <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">
-                      +{agent.capabilities.length - 3}
+                      +{agent.tools.length - 3}
                     </span>
                   )}
                 </div>
